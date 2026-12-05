@@ -1,10 +1,340 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hu">
 <head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
+    <meta charset="UTF-8">
+    <title>Befektetési alapok - Hozamelemző</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h2 { margin-top: 0; margin-bottom: 14px; }
+        .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: end; }
+        .filter-group { display: flex; flex-direction: column; }
+        .button-group { display: flex; gap: 8px; align-items: center; }
+        label { font-size: 12px; margin-bottom: 3px; font-weight: bold; }
+        select, input, button, a.btn-link { padding: 5px 10px; font-size: 13px; text-decoration: none; }
+        a.btn-link { background-color: #eef3f8; color: #111; border: 1px solid #888; border-radius: 2px; }
+        a.btn-link:hover { background-color: #dce6f1; }
+
+        /* Kompakt 2 oszlopos grafikon elrendezés */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 900px) {
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+        .chart-card {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px 12px;
+            background: #fff;
+            min-width: 0;
+        }
+        .chart-card h4 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #222;
+        }
+        .chart-wrapper {
+            position: relative;
+            height: 230px;
+            width: 100%;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 7px 8px; text-align: left; }
+        th { background-color: #f4f4f4; }
+    </style>
 </head>
 <body>
-$END$
+
+    <h2>A legnagyobb hozamú befektetési alapok</h2>
+
+    <form id="filter-form" method="POST" action="/">
+        <input type="hidden" id="duration_changed" name="duration_changed" value="0">
+        <div class="filters">
+            <div class="filter-group">
+                <label for="duration">Időtartam</label>
+                <select id="duration" name="duration">
+                    <option value="" {% if not selected_duration %}selected{% endif %}>Egyéni</option>
+                    {% for val, label in duration_options %}
+                        <option value="{{ val }}" {% if val == selected_duration %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="start_date">Kezdő dátum</label>
+                <input type="date" id="start_date" name="start_date" value="{{ start_date }}">
+            </div>
+
+            <div class="filter-group">
+                <label for="end_date">Záró dátum</label>
+                <input type="date" id="end_date" name="end_date" value="{{ end_date }}">
+            </div>
+
+            <div class="filter-group">
+                <label for="alapkezelo">Alapkezelő</label>
+                <select id="alapkezelo" name="alapkezelo">
+                    <option value="">Összes alapkezelő</option>
+                    {% for k in alapkezelok %}
+                        <option value="{{ k }}" {% if k == selected_kezelo %}selected{% endif %}>{{ k }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="bef_pol_szerinti_kategoria">Befektetési politika</label>
+                <select id="bef_pol_szerinti_kategoria" name="bef_pol_szerinti_kategoria">
+                    <option value="">Összes politika</option>
+                    {% for p in politikak %}
+                        <option value="{{ p }}" {% if p == selected_politika %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="alap_neve">Befektetési alap</label>
+                <select id="alap_neve" name="alap_neve">
+                    <option value="">Összes alap</option>
+                    {% for a in alap_nevek %}
+                        <option value="{{ a }}" {% if a == selected_alap %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="limit">Darabszám</label>
+                <input type="number" id="limit" name="limit" value="{{ limit }}" min="1" max="500" style="width: 70px;">
+            </div>
+
+            <div class="filter-group">
+                <div class="button-group">
+                    <button type="submit">Szűrés</button>
+                    <a id="elemzes-btn" class="btn-link" href="/elemzes?start_date={{ start_date }}&end_date={{ end_date }}&duration={{ selected_duration }}">Nagyobb nézet</a>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Beágyazott kompakt grafikonok -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h4>Alapkezelők átlagos évesített hozama (%)</h4>
+            <div class="chart-wrapper">
+                <canvas id="kezeloChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h4>Befektetési politikák átlagos évesített hozama (%)</h4>
+            <div class="chart-wrapper">
+                <canvas id="politikaChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Alap neve</th>
+                <th>Alapkezelő</th>
+                <th>Befektetési politika</th>
+                <th>Kezdő árfolyam</th>
+                <th>Záró árfolyam</th>
+                <th>Időszaki hozam</th>
+                <th>Évesített hozam</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in results %}
+            <tr>
+                <td>{{ row.alap_neve }}</td>
+                <td>{{ row.alapkezelo }}</td>
+                <td>{{ row.befektetesi_politika }}</td>
+                <td>{{ row.arf_start }}</td>
+                <td>{{ row.arf_end }}</td>
+                <td>{{ "%.2f%%"|format(row.idoszak_hozam * 100) }}</td>
+                <td>{{ "%.2f%%"|format(row.evesitett_hozam * 100) }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7">Nincs találat a megadott feltételekkel.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <script>
+        const kezeloSelect = document.getElementById("alapkezelo");
+        const politikaSelect = document.getElementById("bef_pol_szerinti_kategoria");
+        const alapSelect = document.getElementById("alap_neve");
+        const durationSelect = document.getElementById("duration");
+        const durationChangedInput = document.getElementById("duration_changed");
+        const startDateInput = document.getElementById("start_date");
+        const endDateInput = document.getElementById("end_date");
+        const elemzesBtn = document.getElementById("elemzes-btn");
+
+        function applyDurationToDates() {
+            const dur = durationSelect.value;
+            if (!dur || !endDateInput.value) return;
+            const parts = endDateInput.value.split("-").map(Number);
+            if (parts.length !== 3) return;
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+
+            if (dur === "1m") d.setMonth(d.getMonth() - 1);
+            else if (dur === "3m") d.setMonth(d.getMonth() - 3);
+            else if (dur === "6m") d.setMonth(d.getMonth() - 6);
+            else if (dur === "1y") d.setFullYear(d.getFullYear() - 1);
+            else if (dur === "3y") d.setFullYear(d.getFullYear() - 3);
+            else if (dur === "5y") d.setFullYear(d.getFullYear() - 5);
+
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, "0");
+            const dd = String(d.getDate()).padStart(2, "0");
+            startDateInput.value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        function updateElemzesLink() {
+            const params = new URLSearchParams({
+                start_date: startDateInput.value,
+                end_date: endDateInput.value,
+                duration: durationSelect.value
+            });
+            elemzesBtn.href = `/elemzes?${params.toString()}`;
+        }
+
+        durationSelect.addEventListener("change", () => {
+            durationChangedInput.value = "1";
+            applyDurationToDates();
+            updateElemzesLink();
+        });
+
+        endDateInput.addEventListener("change", () => {
+            if (durationSelect.value) {
+                applyDurationToDates();
+            }
+            updateElemzesLink();
+        });
+
+        startDateInput.addEventListener("change", () => {
+            durationSelect.value = "";
+            durationChangedInput.value = "0";
+            updateElemzesLink();
+        });
+
+        function populateSelect(selectEl, items, defaultLabel, currentValue) {
+            selectEl.innerHTML = "";
+            const defaultOpt = document.createElement("option");
+            defaultOpt.value = "";
+            defaultOpt.textContent = defaultLabel;
+            selectEl.appendChild(defaultOpt);
+
+            items.forEach(item => {
+                const opt = document.createElement("option");
+                opt.value = item;
+                opt.textContent = item;
+                if (item === currentValue) {
+                    opt.selected = true;
+                }
+                selectEl.appendChild(opt);
+            });
+        }
+
+        async function refreshOptions() {
+            const currentKezelo = kezeloSelect.value;
+            const currentPolitika = politikaSelect.value;
+            const currentAlap = alapSelect.value;
+
+            const params = new URLSearchParams({
+                alapkezelo: currentKezelo,
+                bef_pol_szerinti_kategoria: currentPolitika
+            });
+
+            const resp = await fetch(`/api/filter-options?${params.toString()}`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+
+            populateSelect(kezeloSelect, data.alapkezelok || [], "Összes alapkezelő", currentKezelo);
+            if (data.politikak && data.politikak.length > 0) {
+                populateSelect(politikaSelect, data.politikak, "Összes politika", currentPolitika);
+            }
+            populateSelect(alapSelect, data.alap_nevek || [], "Összes alap", currentAlap);
+        }
+
+        kezeloSelect.addEventListener("change", refreshOptions);
+        politikaSelect.addEventListener("change", refreshOptions);
+
+        // Grafikonok kirajzolása
+        const kezeloLabels = {{ kezelo_labels | tojson }};
+        const kezeloValues = {{ kezelo_values | tojson }};
+        const politikaLabels = {{ politika_labels | tojson }};
+        const politikaValues = {{ politika_values | tojson }};
+
+        function createBarChart(canvasId, labelText, labels, values, barColor) {
+            const ctx = document.getElementById(canvasId).getContext("2d");
+            new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: labelText,
+                        data: values,
+                        backgroundColor: barColor,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.parsed.y.toFixed(2)}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                font: { size: 10 },
+                                maxRotation: 45,
+                                minRotation: 0
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                font: { size: 11 },
+                                callback: function(value) {
+                                    return `${value}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        createBarChart(
+            "kezeloChart",
+            "Átlagos évesített hozam (%)",
+            kezeloLabels,
+            kezeloValues,
+            "rgba(54, 162, 235, 0.7)"
+        );
+
+        createBarChart(
+            "politikaChart",
+            "Átlagos évesített hozam (%)",
+            politikaLabels,
+            politikaValues,
+            "rgba(75, 192, 192, 0.7)"
+        );
+    </script>
 </body>
 </html>

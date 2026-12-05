@@ -1,0 +1,352 @@
+from datetime import date, timedelta
+from flask import Flask, jsonify, render_template, request
+import psycopg2
+import psycopg2.extras
+
+try:
+    from dateutil.relativedelta import relativedelta
+    HAS_DATEUTIL = True
+except ImportError:
+    HAS_DATEUTIL = False
+
+app = Flask(__name__)
+
+# Adatbázis kapcsolat konfigurációja
+DB_CONFIG = {
+    "dbname": "Sales",
+    "user": "postgres",
+    "password": "Netex111-",
+    "host": "localhost",
+    "port": "5432",
+}
+
+DURATION_OPTIONS = [
+    ("1m", "1 hónap"),
+    ("3m", "3 hónap"),
+    ("6m", "6 hónap"),
+    ("1y", "1 év"),
+    ("3y", "3 év"),
+    ("5y", "5 év"),
+]
+
+
+def get_db_connection():
+    return psycopg2.connect(**DB_CONFIG)
+
+
+def compute_start_date(end_date_str: str, duration: str, fallback_start: str) -> str:
+    if not duration:
+        return fallback_start
+    try:
+        d_end = date.fromisoformat(end_date_str)
+    except ValueError:
+        d_end = date.today()
+
+    if HAS_DATEUTIL:
+        delta_map = {
+            "1m": relativedelta(months=1),
+            "3m": relativedelta(months=3),
+            "6m": relativedelta(months=6),
+            "1y": relativedelta(years=1),
+            "3y": relativedelta(years=3),
+            "5y": relativedelta(years=5),
+        }
+    else:
+        delta_map = {
+            "1m": timedelta(days=30),
+            "3m": timedelta(days=91),
+            "6m": timedelta(days=182),
+            "1y": timedelta(days=365),
+            "3y": timedelta(days=365 * 3),
+            "5y": timedelta(days=365 * 5),
+        }
+
+    delta = delta_map.get(duration)
+    if not delta:
+        return fallback_start
+    return (d_end - delta).strftime("%Y-%m-%d")
+
+
+def get_filter_options(cur):
+    cur.execute(
+        "SELECT DISTINCT alap_neve FROM public.dim_alapok "
+        "WHERE statusz = 'Aktív' AND alap_neve IS NOT NULL ORDER BY alap_neve;"
+    )
+    alap_nevek = [row["alap_neve"] for row in cur.fetchall()]
+
+    cur.execute(
+        "SELECT DISTINCT alapkezelo FROM public.dim_alapok "
+        "WHERE alapkezelo IS NOT NULL ORDER BY alapkezelo;"
+    )
+    alapkezelok = [row["alapkezelo"] for row in cur.fetchall()]
+
+    cur.execute(
+        "SELECT DISTINCT bef_pol_szerinti_kategoria FROM public.dim_alapok "
+        "WHERE bef_pol_szerinti_kategoria IS NOT NULL ORDER BY bef_pol_szerinti_kategoria;"
+    )
+    politikak = [row["bef_pol_szerinti_kategoria"] for row in cur.fetchall()]
+
+    return alap_nevek, alapkezelok, politikak
+
+
+def query_fund_returns(
+    cur,
+    start_date,
+    end_date,
+    selected_alap="",
+    selected_kezelo="",
+    selected_politika="",
+    limit=None,
+):
+    query = """
+        WITH start_arf AS (
+            SELECT DISTINCT ON (isin)
+                isin,
+                datum AS d_start,
+                arfolyam AS arf_start
+            FROM public.fact_arfolyamok
+            WHERE datum <= %s
+            ORDER BY isin, datum DESC
+        ),
+        end_arf AS (
+            SELECT DISTINCT ON (isin)
+                isin,
+                datum AS d_end,
+                arfolyam AS arf_end
+            FROM public.fact_arfolyamok
+            WHERE datum <= %s
+            ORDER BY isin, datum DESC
+        )
+        SELECT
+            f.alap_neve,
+            f.alapkezelo,
+            f.bef_pol_szerinti_kategoria AS befektetesi_politika,
+            s.arf_start,
+            e.arf_end,
+            s.d_start,
+            e.d_end,
+            CASE
+                WHEN s.arf_start > 0 AND e.d_end > s.d_start THEN
+                    (e.arf_end / s.arf_start) - 1
+                ELSE 0
+            END AS idoszak_hozam,
+            CASE
+                WHEN s.arf_start > 0 AND (e.d_end - s.d_start) > 0 THEN
+                    POWER(e.arf_end / s.arf_start, 365.0 / (e.d_end - s.d_start)) - 1
+                ELSE 0
+            END AS evesitett_hozam
+        FROM public.dim_alapok f
+        JOIN start_arf s ON f.isin = s.isin
+        JOIN end_arf e ON f.isin = e.isin
+        WHERE 1=1
+    """
+    params = [start_date, end_date]
+
+    if selected_alap:
+        query += " AND f.alap_neve = %s"
+        params.append(selected_alap)
+    if selected_kezelo:
+        query += " AND f.alapkezelo = %s"
+        params.append(selected_kezelo)
+    if selected_politika:
+        query += " AND f.bef_pol_szerinti_kategoria = %s"
+        params.append(selected_politika)
+
+    query += " ORDER BY evesitett_hozam DESC"
+    if limit is not None:
+        query += " LIMIT %s"
+        params.append(limit)
+    query += ";"
+
+    cur.execute(query, params)
+    return cur.fetchall()
+
+
+def compute_chart_averages(rows):
+    kezelo_sums = {}
+    kezelo_counts = {}
+    politika_sums = {}
+    politika_counts = {}
+
+    for r in rows:
+        eves = float(r["evesitett_hozam"] or 0.0) * 100.0
+
+        kezelo = r["alapkezelo"]
+        if kezelo:
+            kezelo_sums[kezelo] = kezelo_sums.get(kezelo, 0.0) + eves
+            kezelo_counts[kezelo] = kezelo_counts.get(kezelo, 0) + 1
+
+        politika = r["befektetesi_politika"]
+        if politika:
+            politika_sums[politika] = politika_sums.get(politika, 0.0) + eves
+            politika_counts[politika] = politika_counts.get(politika, 0) + 1
+
+    kezelo_avg = sorted(
+        [(k, round(kezelo_sums[k] / kezelo_counts[k], 2)) for k in kezelo_sums],
+        key=lambda x: x[1],
+        reverse=True,
+    )
+    politika_avg = sorted(
+        [(p, round(politika_sums[p] / politika_counts[p], 2)) for p in politika_sums],
+        key=lambda x: x[1],
+        reverse=True,
+    )
+    return kezelo_avg, politika_avg
+
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    today_str = date.today().strftime("%Y-%m-%d")
+    selected_duration = request.form.get("duration", "1y")
+    end_date = request.form.get("end_date", today_str)
+    default_start = compute_start_date(end_date, selected_duration, today_str)
+    start_date = request.form.get("start_date", default_start)
+
+    if request.method == "POST" and request.form.get("duration_changed") == "1" and selected_duration:
+        start_date = compute_start_date(end_date, selected_duration, start_date)
+
+    selected_alap = request.form.get("alap_neve", "")
+    selected_kezelo = request.form.get("alapkezelo", "")
+    selected_politika = request.form.get("bef_pol_szerinti_kategoria", "")
+    limit = int(request.form.get("limit", 10))
+
+    alap_nevek, alapkezelok, politikak = get_filter_options(cur)
+
+    # Táblázathoz szűrt és limitált lekérdezés
+    results = query_fund_returns(
+        cur,
+        start_date=start_date,
+        end_date=end_date,
+        selected_alap=selected_alap,
+        selected_kezelo=selected_kezelo,
+        selected_politika=selected_politika,
+        limit=limit,
+    )
+
+    # Grafikonokhoz az időszak összes alapja (limit nélkül)
+    all_rows_for_charts = query_fund_returns(
+        cur,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    kezelo_avg, politika_avg = compute_chart_averages(all_rows_for_charts)
+
+    cur.close()
+    conn.close()
+
+    return render_template(
+        "index.html",
+        duration_options=DURATION_OPTIONS,
+        selected_duration=selected_duration,
+        alap_nevek=alap_nevek,
+        alapkezelok=alapkezelok,
+        politikak=politikak,
+        start_date=start_date,
+        end_date=end_date,
+        selected_alap=selected_alap,
+        selected_kezelo=selected_kezelo,
+        selected_politika=selected_politika,
+        limit=limit,
+        results=results,
+        kezelo_labels=[x[0] for x in kezelo_avg],
+        kezelo_values=[x[1] for x in kezelo_avg],
+        politika_labels=[x[0] for x in politika_avg],
+        politika_values=[x[1] for x in politika_avg],
+    )
+
+
+@app.route("/elemzes", methods=["GET"])
+def elemzes():
+    today_str = date.today().strftime("%Y-%m-%d")
+    selected_duration = request.args.get("duration", "1y")
+    end_date = request.args.get("end_date", today_str)
+    default_start = compute_start_date(end_date, selected_duration, today_str)
+    start_date = request.args.get("start_date", default_start)
+
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    rows = query_fund_returns(cur, start_date=start_date, end_date=end_date)
+
+    cur.close()
+    conn.close()
+
+    kezelo_avg, politika_avg = compute_chart_averages(rows)
+
+    return render_template(
+        "elemzes.html",
+        duration_options=DURATION_OPTIONS,
+        selected_duration=selected_duration,
+        start_date=start_date,
+        end_date=end_date,
+        kezelo_labels=[x[0] for x in kezelo_avg],
+        kezelo_values=[x[1] for x in kezelo_avg],
+        politika_labels=[x[0] for x in politika_avg],
+        politika_values=[x[1] for x in politika_avg],
+    )
+
+
+@app.route("/api/filter-options", methods=["GET"])
+def filter_options():
+    kezelo = request.args.get("alapkezelo", "")
+    politika = request.args.get("bef_pol_szerinti_kategoria", "")
+
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    alap_query = (
+        "SELECT DISTINCT alap_neve FROM public.dim_alapok "
+        "WHERE statusz = 'Aktív' AND alap_neve IS NOT NULL"
+    )
+    alap_params = []
+    if kezelo:
+        alap_query += " AND alapkezelo = %s"
+        alap_params.append(kezelo)
+    if politika:
+        alap_query += " AND bef_pol_szerinti_kategoria = %s"
+        alap_params.append(politika)
+    alap_query += " ORDER BY alap_neve;"
+
+    cur.execute(alap_query, alap_params)
+    alap_rows = cur.fetchall()
+
+    meta_query = (
+        "SELECT DISTINCT alapkezelo, bef_pol_szerinti_kategoria "
+        "FROM public.dim_alapok WHERE 1=1"
+    )
+    meta_params = []
+    if kezelo:
+        meta_query += " AND alapkezelo = %s"
+        meta_params.append(kezelo)
+    if politika:
+        meta_query += " AND bef_pol_szerinti_kategoria = %s"
+        meta_params.append(politika)
+
+    cur.execute(meta_query, meta_params)
+    meta_rows = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return jsonify({
+        "alap_nevek": [r["alap_neve"] for r in alap_rows],
+        "alapkezelok": sorted(
+            list(set(r["alapkezelo"] for r in meta_rows if r["alapkezelo"]))
+        ),
+        "politikak": sorted(
+            list(
+                set(
+                    r["bef_pol_szerinti_kategoria"]
+                    for r in meta_rows
+                    if r["bef_pol_szerinti_kategoria"]
+                )
+            )
+        ),
+    })
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)
