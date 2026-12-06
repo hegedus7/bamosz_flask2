@@ -229,7 +229,6 @@ def index():
 
     alap_nevek, alapkezelok, politikak = get_filter_options(cur)
 
-    # Táblázathoz szűrt és limitált lekérdezés
     results = query_fund_returns(
         cur,
         start_date=start_date,
@@ -240,7 +239,6 @@ def index():
         limit=limit,
     )
 
-    # Grafikonokhoz az időszak összes alapja (limit nélkül)
     all_rows_for_charts = query_fund_returns(
         cur,
         start_date=start_date,
