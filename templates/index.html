@@ -15,15 +15,13 @@
         a.btn-link { background-color: #eef3f8; color: #111; border: 1px solid #888; border-radius: 2px; }
         a.btn-link:hover { background-color: #dce6f1; }
 
-        /* Kompakt 2 oszlopos grafikon elrendezés */
+        /* Egymás alatti (1 oszlopos) grafikon elrendezés a táblázat után */
         .charts-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1fr;
             gap: 14px;
+            margin-top: 18px;
             margin-bottom: 18px;
-        }
-        @media (max-width: 900px) {
-            .charts-grid { grid-template-columns: 1fr; }
         }
         .chart-card {
             border: 1px solid #ddd;
@@ -119,23 +117,6 @@
         </div>
     </form>
 
-    <!-- Beágyazott kompakt grafikonok -->
-    <div class="charts-grid">
-        <div class="chart-card">
-            <h4>Alapkezelők átlagos évesített hozama (%)</h4>
-            <div class="chart-wrapper">
-                <canvas id="kezeloChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-card">
-            <h4>Befektetési politikák átlagos évesített hozama (%)</h4>
-            <div class="chart-wrapper">
-                <canvas id="politikaChart"></canvas>
-            </div>
-        </div>
-    </div>
-
     <table>
         <thead>
             <tr>
@@ -166,6 +147,23 @@
             {% endfor %}
         </tbody>
     </table>
+
+    <!-- Beágyazott grafikonok egymás alatt a táblázat után -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h4>Alapkezelők átlagos évesített hozama (%)</h4>
+            <div class="chart-wrapper">
+                <canvas id="kezeloChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h4>Befektetési politikák átlagos évesített hozama (%)</h4>
+            <div class="chart-wrapper">
+                <canvas id="politikaChart"></canvas>
+            </div>
+        </div>
+    </div>
 
     <script>
         const kezeloSelect = document.getElementById("alapkezelo");
