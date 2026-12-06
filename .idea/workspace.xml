@@ -4,11 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="00c80d41-6738-47bb-bf52-c1dd83611301" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/bamosz_flask2.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/bamosz_flask2.iml" afterDir="false" />
+    <list default="true" id="00c80d41-6738-47bb-bf52-c1dd83611301" name="Changes" comment="Név változás">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/app.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/index.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -26,37 +24,37 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
-  "lastFilter": {
-    "state": "OPEN",
-    "assignee": "hegedus7"
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;hegedus7&quot;
   }
-}]]></component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "https://github.com/hegedus7/bamosz_flask2.git",
-    "accountId": "0754ec81-fffa-4ac0-9b52-609867711777"
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/hegedus7/bamosz_flask2.git&quot;,
+    &quot;accountId&quot;: &quot;0754ec81-fffa-4ac0-9b52-609867711777&quot;
   }
-}]]></component>
+}</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.023357019509921" />
-      <entry key="MS500" value="1.473340185067003" />
-      <entry key="S2" value="2.593615064217868" />
-      <entry key="S5" value="5.218588620480678" />
-      <entry key="S10" value="7.937074803046861" />
-      <entry key="S30" value="13.999298318583413" />
-      <entry key="S60" value="17.808814142288046" />
-      <entry key="M2" value="20.518871228750694" />
-      <entry key="M5" value="22.500654508372744" />
-      <entry key="M10" value="23.231153870763624" />
-      <entry key="M15" value="23.483068223435858" />
-      <entry key="M30" value="23.739322886031623" />
-      <entry key="H1" value="23.869103440906358" />
-      <entry key="H2" value="23.93441156499528" />
-      <entry key="H4" value="23.96717066142251" />
-      <entry key="D1" value="23.994523558649494" />
-      <entry key="W1" value="23.99921753151363" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0000000000003437" />
+      <entry key="S5" value="1.0000418685812507" />
+      <entry key="S10" value="1.0213138459352442" />
+      <entry key="S30" value="2.3692638950172817" />
+      <entry key="S60" value="4.880254555103999" />
+      <entry key="M2" value="7.556276521574428" />
+      <entry key="M5" value="11.366470600668256" />
+      <entry key="M10" value="17.141349622625338" />
+      <entry key="M15" value="22.235824649234722" />
+      <entry key="M30" value="32.745120791790754" />
+      <entry key="H1" value="42.453769257878285" />
+      <entry key="H2" value="49.28623815360295" />
+      <entry key="H4" value="53.374433417274005" />
+      <entry key="D1" value="57.18849401932127" />
+      <entry key="W1" value="57.88303116755919" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -78,55 +76,55 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9881871132310501" />
-      <entry key="MS500" value="1.461863211980619" />
-      <entry key="S2" value="2.5880836855769442" />
-      <entry key="S5" value="5.186800338246227" />
-      <entry key="S10" value="7.820480308654667" />
-      <entry key="S30" value="13.831398525697173" />
-      <entry key="S60" value="17.686064461461093" />
-      <entry key="M2" value="20.44449818441848" />
-      <entry key="M5" value="22.46724811638265" />
-      <entry key="M10" value="23.21379048780641" />
-      <entry key="M15" value="23.471341943574117" />
-      <entry key="M30" value="23.733383381433" />
-      <entry key="H1" value="23.866114404138838" />
-      <entry key="H2" value="23.93291220113491" />
-      <entry key="H4" value="23.966419765065833" />
-      <entry key="D1" value="23.994398240326287" />
-      <entry key="W1" value="23.99919962475556" />
+      <entry key="MS100" value="0.2448550743967317" />
+      <entry key="MS500" value="0.7547129842602799" />
+      <entry key="S2" value="0.9320634018945612" />
+      <entry key="S5" value="0.9722923381627581" />
+      <entry key="S10" value="1.0073296400232516" />
+      <entry key="S30" value="2.364329321374529" />
+      <entry key="S60" value="4.877549943660306" />
+      <entry key="M2" value="7.554784731245321" />
+      <entry key="M5" value="11.365396645054808" />
+      <entry key="M10" value="17.139690699797175" />
+      <entry key="M15" value="22.23362077447535" />
+      <entry key="M30" value="32.742482890978486" />
+      <entry key="H1" value="42.45160781049277" />
+      <entry key="H2" value="49.28483879658864" />
+      <entry key="H4" value="53.37363527918675" />
+      <entry key="D1" value="57.18834539907423" />
+      <entry key="W1" value="57.883009526516545" />
     </decayedShown>
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 0,
-  "fromUser": false
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 0,
+  &quot;fromUser&quot;: false
+}</component>
   <component name="ProjectId" id="3N44CAgprJXuszz0I7F6eRlq1DD" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "DefaultHtmlFileTemplate": "HTML File",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "git-widget-placeholder": "master",
-    "junie.onboarding.icon.badge.shown": "true",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "org.jetbrains.plugins.github.ui.GithubSettingsConfigurable",
-    "to.speed.mode.migration.done": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;DefaultHtmlFileTemplate&quot;: &quot;HTML File&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;org.jetbrains.plugins.github.ui.GithubSettingsConfigurable&quot;,
+    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -142,9 +140,22 @@
       <option name="presentableId" value="Default" />
       <updated>1796492876937</updated>
     </task>
+    <task id="LOCAL-00001" summary="Név változás">
+      <option name="closed" value="true" />
+      <created>1796495114348</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1796495114348</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Név változás" />
+    <option name="LAST_COMMIT_MESSAGE" value="Név változás" />
   </component>
 </project>

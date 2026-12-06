@@ -13,7 +13,7 @@ app = Flask(__name__)
 
 # Adatbázis kapcsolat konfigurációja
 DB_CONFIG = {
-    "dbname": "Sales",
+    "dbname": "bamosz",
     "user": "postgres",
     "password": "Netex111-",
     "host": "localhost",
@@ -32,6 +32,11 @@ DURATION_OPTIONS = [
 
 def get_db_connection():
     return psycopg2.connect(**DB_CONFIG)
+
+
+def to_date_key(date_str: str) -> int:
+    """'YYYY-MM-DD' formátumú dátumsztringet YYYYMMDD datum_kulcs egész számmá alakít."""
+    return int(date.fromisoformat(date_str).strftime("%Y%m%d"))
 
 
 def compute_start_date(end_date_str: str, duration: str, fallback_start: str) -> str:
@@ -69,22 +74,22 @@ def compute_start_date(end_date_str: str, duration: str, fallback_start: str) ->
 
 def get_filter_options(cur):
     cur.execute(
-        "SELECT DISTINCT alap_neve FROM public.dim_alapok "
+        "SELECT DISTINCT alap_neve FROM dm_star.dim_alap "
         "WHERE statusz = 'Aktív' AND alap_neve IS NOT NULL ORDER BY alap_neve;"
     )
     alap_nevek = [row["alap_neve"] for row in cur.fetchall()]
 
     cur.execute(
-        "SELECT DISTINCT alapkezelo FROM public.dim_alapok "
+        "SELECT DISTINCT alapkezelo FROM dm_star.dim_alap "
         "WHERE alapkezelo IS NOT NULL ORDER BY alapkezelo;"
     )
     alapkezelok = [row["alapkezelo"] for row in cur.fetchall()]
 
     cur.execute(
-        "SELECT DISTINCT bef_pol_szerinti_kategoria FROM public.dim_alapok "
-        "WHERE bef_pol_szerinti_kategoria IS NOT NULL ORDER BY bef_pol_szerinti_kategoria;"
+        "SELECT DISTINCT befpol_szerinti_kategoria FROM dm_star.dim_alap "
+        "WHERE befpol_szerinti_kategoria IS NOT NULL ORDER BY befpol_szerinti_kategoria;"
     )
-    politikak = [row["bef_pol_szerinti_kategoria"] for row in cur.fetchall()]
+    politikak = [row["befpol_szerinti_kategoria"] for row in cur.fetchall()]
 
     return alap_nevek, alapkezelok, politikak
 
@@ -98,29 +103,38 @@ def query_fund_returns(
     selected_politika="",
     limit=None,
 ):
+    start_key = to_date_key(start_date)
+    end_key = to_date_key(end_date)
+
     query = """
         WITH start_arf AS (
-            SELECT DISTINCT ON (isin)
-                isin,
-                datum AS d_start,
-                arfolyam AS arf_start
-            FROM public.fact_arfolyamok
-            WHERE datum <= %s
-            ORDER BY isin, datum DESC
+            SELECT DISTINCT ON (fa.alap_kulcs)
+                fa.alap_kulcs,
+                d.datum AS d_start,
+                fa.arfolyam AS arf_start
+            FROM dm_star.fact_arfolyam_napi fa
+            JOIN dm_star.dim_datum d ON fa.datum_kulcs = d.datum_kulcs
+            WHERE fa.datum_kulcs <= %s
+              AND fa.arfolyam IS NOT NULL
+            ORDER BY fa.alap_kulcs, fa.datum_kulcs DESC
         ),
         end_arf AS (
-            SELECT DISTINCT ON (isin)
-                isin,
-                datum AS d_end,
-                arfolyam AS arf_end
-            FROM public.fact_arfolyamok
-            WHERE datum <= %s
-            ORDER BY isin, datum DESC
+            SELECT DISTINCT ON (fa.alap_kulcs)
+                fa.alap_kulcs,
+                d.datum AS d_end,
+                fa.arfolyam AS arf_end
+            FROM dm_star.fact_arfolyam_napi fa
+            JOIN dm_star.dim_datum d ON fa.datum_kulcs = d.datum_kulcs
+            WHERE fa.datum_kulcs <= %s
+              AND fa.arfolyam IS NOT NULL
+            ORDER BY fa.alap_kulcs, fa.datum_kulcs DESC
         )
         SELECT
+            f.alap_kulcs,
+            f.isin,
             f.alap_neve,
             f.alapkezelo,
-            f.bef_pol_szerinti_kategoria AS befektetesi_politika,
+            f.befpol_szerinti_kategoria AS befektetesi_politika,
             s.arf_start,
             e.arf_end,
             s.d_start,
@@ -135,12 +149,12 @@ def query_fund_returns(
                     POWER(e.arf_end / s.arf_start, 365.0 / (e.d_end - s.d_start)) - 1
                 ELSE 0
             END AS evesitett_hozam
-        FROM public.dim_alapok f
-        JOIN start_arf s ON f.isin = s.isin
-        JOIN end_arf e ON f.isin = e.isin
+        FROM dm_star.dim_alap f
+        JOIN start_arf s ON f.alap_kulcs = s.alap_kulcs
+        JOIN end_arf e ON f.alap_kulcs = e.alap_kulcs
         WHERE 1=1
     """
-    params = [start_date, end_date]
+    params = [start_key, end_key]
 
     if selected_alap:
         query += " AND f.alap_neve = %s"
@@ -149,7 +163,7 @@ def query_fund_returns(
         query += " AND f.alapkezelo = %s"
         params.append(selected_kezelo)
     if selected_politika:
-        query += " AND f.bef_pol_szerinti_kategoria = %s"
+        query += " AND f.befpol_szerinti_kategoria = %s"
         params.append(selected_politika)
 
     query += " ORDER BY evesitett_hozam DESC"
@@ -298,7 +312,7 @@ def filter_options():
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
     alap_query = (
-        "SELECT DISTINCT alap_neve FROM public.dim_alapok "
+        "SELECT DISTINCT alap_neve FROM dm_star.dim_alap "
         "WHERE statusz = 'Aktív' AND alap_neve IS NOT NULL"
     )
     alap_params = []
@@ -306,7 +320,7 @@ def filter_options():
         alap_query += " AND alapkezelo = %s"
         alap_params.append(kezelo)
     if politika:
-        alap_query += " AND bef_pol_szerinti_kategoria = %s"
+        alap_query += " AND befpol_szerinti_kategoria = %s"
         alap_params.append(politika)
     alap_query += " ORDER BY alap_neve;"
 
@@ -314,15 +328,15 @@ def filter_options():
     alap_rows = cur.fetchall()
 
     meta_query = (
-        "SELECT DISTINCT alapkezelo, bef_pol_szerinti_kategoria "
-        "FROM public.dim_alapok WHERE 1=1"
+        "SELECT DISTINCT alapkezelo, befpol_szerinti_kategoria "
+        "FROM dm_star.dim_alap WHERE 1=1"
     )
     meta_params = []
     if kezelo:
         meta_query += " AND alapkezelo = %s"
         meta_params.append(kezelo)
     if politika:
-        meta_query += " AND bef_pol_szerinti_kategoria = %s"
+        meta_query += " AND befpol_szerinti_kategoria = %s"
         meta_params.append(politika)
 
     cur.execute(meta_query, meta_params)
@@ -339,9 +353,9 @@ def filter_options():
         "politikak": sorted(
             list(
                 set(
-                    r["bef_pol_szerinti_kategoria"]
+                    r["befpol_szerinti_kategoria"]
                     for r in meta_rows
-                    if r["bef_pol_szerinti_kategoria"]
+                    if r["befpol_szerinti_kategoria"]
                 )
             )
         ),
