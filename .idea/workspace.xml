@@ -4,10 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="00c80d41-6738-47bb-bf52-c1dd83611301" name="Changes" comment="Igazítás.">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+    <list default="true" id="00c80d41-6738-47bb-bf52-c1dd83611301" name="Changes" comment="javított">
       <change beforePath="$PROJECT_DIR$/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/app.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/index.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -39,23 +37,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0164048271093225" />
-      <entry key="MS500" value="1.6164131790586183" />
-      <entry key="S2" value="4.458764774328285" />
-      <entry key="S5" value="7.273934565775624" />
-      <entry key="S10" value="8.87545547744699" />
-      <entry key="S30" value="10.780788597400786" />
-      <entry key="S60" value="12.102536837769158" />
-      <entry key="M2" value="13.439042338754337" />
-      <entry key="M5" value="18.79323327811498" />
-      <entry key="M10" value="29.696751602033608" />
-      <entry key="M15" value="39.31516218848924" />
-      <entry key="M30" value="61.14348931476684" />
-      <entry key="H1" value="85.47144080953576" />
-      <entry key="H2" value="105.54262518831202" />
-      <entry key="H4" value="118.81016979604335" />
-      <entry key="D1" value="132.06782275929953" />
-      <entry key="W1" value="134.57493292918616" />
+      <entry key="MS100" value="1.0000000209278594" />
+      <entry key="MS500" value="1.0291168884157742" />
+      <entry key="S2" value="1.4130819709641729" />
+      <entry key="S5" value="1.7021250959157976" />
+      <entry key="S10" value="1.8379290518389952" />
+      <entry key="S30" value="1.942762753221786" />
+      <entry key="S60" value="1.9709597073111662" />
+      <entry key="M2" value="1.9853728772962884" />
+      <entry key="M5" value="1.994123274379214" />
+      <entry key="M10" value="1.997061026217297" />
+      <entry key="M15" value="1.999021294737318" />
+      <entry key="M30" value="2.304918132108196" />
+      <entry key="H1" value="8.045056607188412" />
+      <entry key="H2" value="30.06928855192283" />
+      <entry key="H4" value="63.27120228215138" />
+      <entry key="D1" value="120.26717389802295" />
+      <entry key="W1" value="134.46972369245944" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -77,23 +75,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9748919598164516" />
-      <entry key="MS500" value="1.6013920883605084" />
-      <entry key="S2" value="4.445753239007758" />
-      <entry key="S5" value="7.265325268708741" />
-      <entry key="S10" value="8.870219351545575" />
-      <entry key="S30" value="10.778683631702725" />
-      <entry key="S60" value="12.101329430090264" />
-      <entry key="M2" value="13.43726240523597" />
-      <entry key="M5" value="18.78705503694206" />
-      <entry key="M10" value="29.689605668451534" />
-      <entry key="M15" value="39.308674916211196" />
-      <entry key="M30" value="61.13849584731901" />
-      <entry key="H1" value="85.46782592339837" />
-      <entry key="H2" value="105.54028545345463" />
-      <entry key="H4" value="118.80880904088227" />
-      <entry key="D1" value="132.06756248889434" />
-      <entry key="W1" value="134.57489481876743" />
+      <entry key="MS100" value="0.9659363487238072" />
+      <entry key="MS500" value="1.0218882512557455" />
+      <entry key="S2" value="1.410206883412974" />
+      <entry key="S5" value="1.7006539388904465" />
+      <entry key="S10" value="1.8371180205741346" />
+      <entry key="S30" value="1.9424729919099162" />
+      <entry key="S60" value="1.9708122151297294" />
+      <entry key="M2" value="1.9852984637374145" />
+      <entry key="M5" value="1.9940933468628967" />
+      <entry key="M10" value="1.9970460343890593" />
+      <entry key="M15" value="1.999011132355349" />
+      <entry key="M30" value="2.3048881468311224" />
+      <entry key="H1" value="8.044798417562358" />
+      <entry key="H2" value="30.068665037626896" />
+      <entry key="H4" value="63.270499904461616" />
+      <entry key="D1" value="120.26694072067869" />
+      <entry key="W1" value="134.4696861633174" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -182,7 +180,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796723866704</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="javított">
+      <option name="closed" value="true" />
+      <created>1796737706587</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1796737706587</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -194,6 +200,7 @@
     <MESSAGE value="Diagrammok a végére." />
     <MESSAGE value="Dátumválasztó javítása." />
     <MESSAGE value="Igazítás." />
-    <option name="LAST_COMMIT_MESSAGE" value="Igazítás." />
+    <MESSAGE value="javított" />
+    <option name="LAST_COMMIT_MESSAGE" value="javított" />
   </component>
 </project>

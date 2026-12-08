@@ -41,6 +41,24 @@ def to_date_key(date_str: str) -> int:
     return int(date.fromisoformat(date_str).strftime("%Y%m%d"))
 
 
+def get_db_date_bounds(cur):
+    """Visszaadja a (min_datum, max_datum) párt 'YYYY-MM-DD' sztringként (vagy None-t, ha üres)."""
+    cur.execute("""
+        SELECT
+            MIN(d.datum) AS min_datum,
+            MAX(d.datum) AS max_datum
+        FROM dm_star.fact_arfolyam_napi fa
+        JOIN dm_star.dim_datum d ON fa.datum_kulcs = d.datum_kulcs
+        WHERE fa.arfolyam IS NOT NULL;
+    """)
+    row = cur.fetchone()
+    if not row:
+        return None, None
+    min_d = row["min_datum"].strftime("%Y-%m-%d") if row["min_datum"] else None
+    max_d = row["max_datum"].strftime("%Y-%m-%d") if row["max_datum"] else None
+    return min_d, max_d
+
+
 def compute_start_date(end_date_str: str, duration: str, fallback_start: str) -> str:
     if not duration:
         return fallback_start
@@ -220,18 +238,34 @@ def index():
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
     today_str = date.today().strftime("%Y-%m-%d")
-    selected_duration = request.form.get("duration", "1y")
-    end_date = request.form.get("end_date", today_str)
-    default_start = compute_start_date(end_date, selected_duration, today_str)
-    start_date = request.form.get("start_date", default_start)
+    db_min_date, db_max_date = get_db_date_bounds(cur)
+    default_start = db_min_date or today_str
+    default_end = db_max_date or today_str
 
-    if request.method == "POST" and request.form.get("duration_changed") == "1" and selected_duration:
-        start_date = compute_start_date(end_date, selected_duration, start_date)
+    if request.method == "POST":
+        selected_duration = request.form.get("duration", "")
+        end_date = request.form.get("end_date") or default_end
+        start_date = request.form.get("start_date") or default_start
 
-    selected_alap = request.form.get("alap_neve", "")
-    selected_kezelo = request.form.get("alapkezelo", "")
-    selected_politika = request.form.get("bef_pol_szerinti_kategoria", "")
-    limit = int(request.form.get("limit", 10))
+        if request.form.get("duration_changed") == "1" and selected_duration:
+            start_date = compute_start_date(end_date, selected_duration, start_date)
+
+        selected_alap = request.form.get("alap_neve", "")
+        selected_kezelo = request.form.get("alapkezelo", "")
+        selected_politika = request.form.get("bef_pol_szerinti_kategoria", "")
+        limit = int(request.form.get("limit", 10))
+    else:
+        selected_duration = request.args.get("duration", "")
+        end_date = request.args.get("end_date") or default_end
+        start_date = request.args.get("start_date") or (
+            compute_start_date(end_date, selected_duration, default_start)
+            if selected_duration
+            else default_start
+        )
+        selected_alap = request.args.get("alap_neve", "")
+        selected_kezelo = request.args.get("alapkezelo", "")
+        selected_politika = request.args.get("bef_pol_szerinti_kategoria", "")
+        limit = int(request.args.get("limit", 10))
 
     alap_nevek, alapkezelok, politikak = get_filter_options(cur)
 
@@ -278,14 +312,21 @@ def index():
 
 @app.route("/elemzes", methods=["GET"])
 def elemzes():
-    today_str = date.today().strftime("%Y-%m-%d")
-    selected_duration = request.args.get("duration", "1y")
-    end_date = request.args.get("end_date", today_str)
-    default_start = compute_start_date(end_date, selected_duration, today_str)
-    start_date = request.args.get("start_date", default_start)
-
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    today_str = date.today().strftime("%Y-%m-%d")
+    db_min_date, db_max_date = get_db_date_bounds(cur)
+    default_start = db_min_date or today_str
+    default_end = db_max_date or today_str
+
+    selected_duration = request.args.get("duration", "")
+    end_date = request.args.get("end_date") or default_end
+    start_date = request.args.get("start_date") or (
+        compute_start_date(end_date, selected_duration, default_start)
+        if selected_duration
+        else default_start
+    )
 
     rows = query_fund_returns(cur, start_date=start_date, end_date=end_date)
 
