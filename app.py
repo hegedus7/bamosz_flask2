@@ -21,12 +21,14 @@ DB_CONFIG = {
 }
 
 DURATION_OPTIONS = [
+    ("1w", "1 hét"),
     ("1m", "1 hónap"),
     ("3m", "3 hónap"),
     ("6m", "6 hónap"),
     ("1y", "1 év"),
     ("3y", "3 év"),
     ("5y", "5 év"),
+    ("10y", "10 év"),
 ]
 
 
@@ -49,21 +51,25 @@ def compute_start_date(end_date_str: str, duration: str, fallback_start: str) ->
 
     if HAS_DATEUTIL:
         delta_map = {
+            "1w": relativedelta(weeks=1),
             "1m": relativedelta(months=1),
             "3m": relativedelta(months=3),
             "6m": relativedelta(months=6),
             "1y": relativedelta(years=1),
             "3y": relativedelta(years=3),
             "5y": relativedelta(years=5),
+            "10y": relativedelta(years=10),
         }
     else:
         delta_map = {
+            "1w": timedelta(days=7),
             "1m": timedelta(days=30),
             "3m": timedelta(days=91),
             "6m": timedelta(days=182),
             "1y": timedelta(days=365),
             "3y": timedelta(days=365 * 3),
             "5y": timedelta(days=365 * 5),
+            "10y": timedelta(days=365 * 10),
         }
 
     delta = delta_map.get(duration)
