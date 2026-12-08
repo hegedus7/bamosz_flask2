@@ -86,10 +86,10 @@ def get_filter_options(cur):
     alapkezelok = [row["alapkezelo"] for row in cur.fetchall()]
 
     cur.execute(
-        "SELECT DISTINCT befpol_szerinti_kategoria FROM dm_star.dim_alap "
-        "WHERE befpol_szerinti_kategoria IS NOT NULL ORDER BY befpol_szerinti_kategoria;"
+        "SELECT DISTINCT bef_pol_szerinti_kategoria FROM dm_star.dim_alap "
+        "WHERE bef_pol_szerinti_kategoria IS NOT NULL ORDER BY bef_pol_szerinti_kategoria;"
     )
-    politikak = [row["befpol_szerinti_kategoria"] for row in cur.fetchall()]
+    politikak = [row["bef_pol_szerinti_kategoria"] for row in cur.fetchall()]
 
     return alap_nevek, alapkezelok, politikak
 
@@ -134,7 +134,7 @@ def query_fund_returns(
             f.isin,
             f.alap_neve,
             f.alapkezelo,
-            f.befpol_szerinti_kategoria AS befektetesi_politika,
+            f.bef_pol_szerinti_kategoria AS befektetesi_politika,
             s.arf_start,
             e.arf_end,
             s.d_start,
@@ -163,7 +163,7 @@ def query_fund_returns(
         query += " AND f.alapkezelo = %s"
         params.append(selected_kezelo)
     if selected_politika:
-        query += " AND f.befpol_szerinti_kategoria = %s"
+        query += " AND f.bef_pol_szerinti_kategoria = %s"
         params.append(selected_politika)
 
     query += " ORDER BY evesitett_hozam DESC"
@@ -318,7 +318,7 @@ def filter_options():
         alap_query += " AND alapkezelo = %s"
         alap_params.append(kezelo)
     if politika:
-        alap_query += " AND befpol_szerinti_kategoria = %s"
+        alap_query += " AND bef_pol_szerinti_kategoria = %s"
         alap_params.append(politika)
     alap_query += " ORDER BY alap_neve;"
 
@@ -326,7 +326,7 @@ def filter_options():
     alap_rows = cur.fetchall()
 
     meta_query = (
-        "SELECT DISTINCT alapkezelo, befpol_szerinti_kategoria "
+        "SELECT DISTINCT alapkezelo, bef_pol_szerinti_kategoria "
         "FROM dm_star.dim_alap WHERE 1=1"
     )
     meta_params = []
@@ -334,7 +334,7 @@ def filter_options():
         meta_query += " AND alapkezelo = %s"
         meta_params.append(kezelo)
     if politika:
-        meta_query += " AND befpol_szerinti_kategoria = %s"
+        meta_query += " AND bef_pol_szerinti_kategoria = %s"
         meta_params.append(politika)
 
     cur.execute(meta_query, meta_params)
@@ -351,9 +351,9 @@ def filter_options():
         "politikak": sorted(
             list(
                 set(
-                    r["befpol_szerinti_kategoria"]
+                    r["bef_pol_szerinti_kategoria"]
                     for r in meta_rows
-                    if r["befpol_szerinti_kategoria"]
+                    if r["bef_pol_szerinti_kategoria"]
                 )
             )
         ),
